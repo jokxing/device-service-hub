@@ -1,5 +1,12 @@
 import type { PropsWithChildren } from "react";
-import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ActionButton from "./ActionButton";
 import { colors, fontSizes, lineHeights, spacing, radii } from "../theme";
@@ -22,6 +29,26 @@ export default function MutationModal({
   onClose: () => void;
   submitDisabled?: boolean;
 }>) {
+  const { width, fontScale } = useWindowDimensions();
+  const stackActions = width / fontScale < 480;
+  const cancelButton = (
+    <ActionButton
+      title="取消"
+      secondary
+      fill={!stackActions}
+      disabled={pending}
+      onPress={onClose}
+    />
+  );
+  const submitButton = (
+    <ActionButton
+      title={submitText}
+      fill={!stackActions}
+      pending={pending}
+      disabled={submitDisabled}
+      onPress={onSubmit}
+    />
+  );
   return (
     <Modal
       transparent
@@ -49,21 +76,11 @@ export default function MutationModal({
                 {error}
               </Text>
             )}
-            <View style={styles.actionRow}>
-              <ActionButton
-                title="取消"
-                secondary
-                fill
-                disabled={pending}
-                onPress={onClose}
-              />
-              <ActionButton
-                title={submitText}
-                fill
-                pending={pending}
-                disabled={submitDisabled}
-                onPress={onSubmit}
-              />
+            <View
+              style={[styles.actionRow, stackActions && styles.stackedActions]}
+            >
+              {stackActions ? submitButton : cancelButton}
+              {stackActions ? cancelButton : submitButton}
             </View>
           </View>
         </View>
@@ -105,6 +122,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing.sm,
   },
+  stackedActions: { flexDirection: "column" },
   title: { color: colors.text, fontSize: fontSizes.section, fontWeight: "600" },
   error: {
     color: colors.danger,

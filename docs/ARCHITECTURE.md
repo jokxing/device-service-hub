@@ -134,3 +134,11 @@ Web 演示阶段的构建、5 项关键规则及浏览器回归已通过；真�
 ### 服务页面视觉复用
 
 工单与订单列表的编号、标题、设备单元格和日期排版共用 `shared/components/RecordCells.module.css`，业务模块不再互相引用列表样式。详情标签和值共用 `shared/components/DetailField`；详情网格、业务字段、状态及操作仍由各业务模块组织。桌面和移动服务导航共用角色菜单定义，保留各自的呈现结构。
+
+路由加载：独立 Web 页面与布局使用 React.lazy，演示 Provider 收拢到 DemoLayout，保持演示分支内跨页状态；RouteBoundary 提供加载状态及资源失败后的显式重载。微前端 UMD 继续输出单文件，不引入多资源动态入口；性能数据及测量限制见 PERFORMANCE.md。
+
+演示路由加载分组：`app/demoRoutes.ts` 聚合 DemoLayout 与三个演示页面，首次进入演示分支同阶段获取其依赖，避免布局渲染后才发现页面模块；父路由与 Provider 身份不变。登录和真实服务继续独立按需加载，不预取演示组。资源隔离和失败恢复由生产预览专项脚本检查，测量取舍见 PERFORMANCE.md。
+
+微前端样式释放：micro 卸载入口回收 React Root 后清空该 UMD 的动态 CSS 容器映射，依赖主应用 singular/串行生命周期。ShadowRoot 图标使用库导出的静态样式并随实例移除，内部 IconProvider 禁用图标动态插入；独立 Web 保留默认行为。细节与堆验证见 MICRO_FRONTENDS.md、PERFORMANCE.md。
+
+主应用 useMicroApp 对两个固定子应用复用各自 parcel，通过 mount/unmount 保持业务实例的实际销毁；实例容器接入、挂载和卸载共用串行队列。导航回调离页清空，持久回调不捕获页面 Hook 作用域。该设计限制 single-spa 根 parcel 记录增长，不存储身份、业务数据或跨页面表单。

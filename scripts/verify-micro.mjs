@@ -4,7 +4,10 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { openLocalApi } from "./lib/local-api.mjs";
 import { openLocalBrowser } from "./lib/browser.mjs";
-import { assertShellContentScroll } from "./lib/micro-ui.mjs";
+import {
+  assertShellContentScroll,
+  assertMicroIconStyles,
+} from "./lib/micro-ui.mjs";
 
 const local = openLocalApi();
 const db = await local.connectDatabase();
@@ -215,6 +218,7 @@ try {
     "Child styles do not alter host navigation",
   );
   assert.equal(await page.locator("[data-device-service-root]").count(), 1);
+  await assertMicroIconStyles(page);
   assert.equal(
     await page
       .locator("[data-device-service-root]")
@@ -314,6 +318,7 @@ try {
     await nav.getByRole("link", { name: "工单后台", exact: true }).click();
     await row.waitFor();
     assert.equal(await page.locator("[data-device-service-root]").count(), 1);
+    await assertMicroIconStyles(page);
   }
   await logout();
   await login("reporter.a");

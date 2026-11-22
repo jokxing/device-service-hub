@@ -1,5 +1,38 @@
 import assert from "node:assert/strict";
 
+export async function assertMicroIconStyles(page) {
+  const state = await page
+    .locator("[data-device-service-root]")
+    .evaluate((element) => {
+      const scope = element.getRootNode();
+      const icon = element.querySelector(".anticon");
+      return {
+        scoped: scope instanceof ShadowRoot,
+        ownedStyles: scope.querySelectorAll("style[data-dsh-icon-styles]")
+          .length,
+        dynamicIconStyles: scope.querySelectorAll(
+          'style[rc-util-key="@ant-design-icons"]',
+        ).length,
+        display: icon ? getComputedStyle(icon).display : null,
+      lineHeight: icon ? getComputedStyle(icon).lineHeight : null,
+      };
+    });
+  assert.equal(state.scoped, true);
+  assert.equal(
+    state.ownedStyles,
+    1,
+    "One instance-owned icon stylesheet per active ShadowRoot",
+  );
+  assert.equal(
+    state.dynamicIconStyles,
+    0,
+    "Icons must not repopulate their retaining container map",
+  );
+  // A flex parent's item is blockified: inline-flex computes to flex there.
+  assert.ok(["flex", "inline-flex"].includes(state.display), "Icon flex styling must survive remounts");
+  assert.equal(state.lineHeight, "0px", "Exported icon base styles remain applied");
+}
+
 export async function assertShellContentScroll(page, screenshotPath) {
   const nav = page.getByRole("navigation", { name: "协同台导航", exact: true });
   const content = page.getByRole("main", { name: "协同台内容", exact: true });

@@ -176,3 +176,11 @@ npm run verify:portal-confirmations  # 门户确认、防重、冲突与账号�
 门户视觉复用：详情字段使用 `shared/components/DetailField`，设备、报修与订单共用 `DetailGrid.module.css`；工单、报价和订单状态标签共用 `StatusBadge`，业务状态文案及颜色映射留各模块。桌面侧栏和移动抽屉共用门户品牌及用户摘要。以上复用均在门户内部，服务端鉴权和查询继续保留原边界。
 
 本次公共组件整理已通过根构建、`verify:portal`、`verify:portal-tickets` 和 `verify:order-queries-ui`，并核对设备详情窄屏与报价桌面截图。`verify:portal-quotes` 两次均在写入 `service-quote-accepted.png` 时遇到 Windows 文件错误中断，本轮不记为整套通过。
+
+## 性能基线
+
+门户生产登录页与本人设备页的内容就绪、资源体积及十轮客户端导航内存基线见 [PERFORMANCE.md](PERFORMANCE.md)。测量脚本 `measure:portal:performance` 使用专用本地库的报修种子账号，仅创建并撤销测试会话，不写业务记录；HTTP 缓存禁用且检查个人页面 no-store。SSR 内容出现与客户端 hydration/交互就绪分别解释，不把早期内容展示作为交互耗时。当前为基线交付，尚未实施门户包体或内存优化。
+
+交互专项使用 `measure:portal:interaction`，通过空登录校验/可见导航菜单反馈区分 SSR 内容与客户端交互；`analyze:portal:chunks` 将实际下载文件与同一 BUILD_ID 的客户端引用清单关联，不重复累计共享依赖，也不将文件体积当作某组件的独占体积。优化前基线与后续抽屉延后加载数据见 PERFORMANCE.md。
+
+门户导航抽屉由 PortalMenu 在首次打开时通过 React.lazy 加载 PortalNavDrawer；侧栏与抽屉共用 PortalNavLinks，保留菜单内容、选中态和路由行为。加载期间可取消，失败提供关闭提示及显式整页重载。请求过一次后保持加载边界，关闭由 Drawer 管理退出动画及焦点恢复；关闭或离页后完成加载不会重新打开。服务壳仍可服务端渲染，个人查询与身份边界不变。`verify:portal-menu` 覆盖延迟资源、取消、失败恢复和 390px 键盘导航；首屏下载减少与首次打开稍慢的取舍见 PERFORMANCE.md。

@@ -1,26 +1,43 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ROUTES } from "./app/routes";
-import DemoProvider from "./demo/DemoProvider";
-import AppLayout from "./layouts/AppLayout";
-import TicketsPage from "./pages/TicketsPage";
-import DevicesPage from "./pages/DevicesPage";
-import RepairRecordsPage from "./pages/RepairRecordsPage";
-import SessionBoundary from "./features/auth/SessionBoundary";
-import LoginPage from "./pages/LoginPage";
-import ConnectedDevicesPage from "./pages/ConnectedDevicesPage";
-import ServiceLayout from "./layouts/ServiceLayout";
-import MyTicketsPage from "./pages/MyTicketsPage";
-import MyTicketDetailPage from "./pages/MyTicketDetailPage";
-import AdminTicketsPage from "./pages/AdminTicketsPage";
-import MyTasksPage from "./pages/MyTasksPage";
-import MyTaskDetailPage from "./pages/MyTaskDetailPage";
-import ServiceOrdersPage from "./pages/ServiceOrdersPage";
-import ServiceOrderDetailPage from "./pages/ServiceOrderDetailPage";
+import { lazy } from "react";
+import RouteBoundary from "./shared/components/RouteBoundary";
+const DemoLayout = lazy(() =>
+  import("./app/demoRoutes").then((routes) => ({ default: routes.DemoLayout })),
+);
+const TicketsPage = lazy(() =>
+  import("./app/demoRoutes").then((routes) => ({
+    default: routes.TicketsPage,
+  })),
+);
+const DevicesPage = lazy(() =>
+  import("./app/demoRoutes").then((routes) => ({
+    default: routes.DevicesPage,
+  })),
+);
+const RepairRecordsPage = lazy(() =>
+  import("./app/demoRoutes").then((routes) => ({
+    default: routes.RepairRecordsPage,
+  })),
+);
+const SessionBoundary = lazy(() => import("./features/auth/SessionBoundary"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const ConnectedDevicesPage = lazy(() => import("./pages/ConnectedDevicesPage"));
+const ServiceLayout = lazy(() => import("./layouts/ServiceLayout"));
+const MyTicketsPage = lazy(() => import("./pages/MyTicketsPage"));
+const MyTicketDetailPage = lazy(() => import("./pages/MyTicketDetailPage"));
+const AdminTicketsPage = lazy(() => import("./pages/AdminTicketsPage"));
+const MyTasksPage = lazy(() => import("./pages/MyTasksPage"));
+const MyTaskDetailPage = lazy(() => import("./pages/MyTaskDetailPage"));
+const ServiceOrdersPage = lazy(() => import("./pages/ServiceOrdersPage"));
+const ServiceOrderDetailPage = lazy(
+  () => import("./pages/ServiceOrderDetailPage"),
+);
 
 export default function App({ basename }: { basename?: string }) {
   return (
     <BrowserRouter basename={basename}>
-      <DemoProvider>
+      <RouteBoundary>
         <Routes>
           <Route element={<SessionBoundary />}>
             <Route path={ROUTES.login} element={<LoginPage />} />
@@ -53,7 +70,7 @@ export default function App({ basename }: { basename?: string }) {
               />
             </Route>
           </Route>
-          <Route element={<AppLayout />}>
+          <Route element={<DemoLayout />}>
             <Route index element={<Navigate to={ROUTES.tickets} replace />} />
             <Route path={ROUTES.tickets} element={<TicketsPage />} />
             <Route path={ROUTES.devices} element={<DevicesPage />} />
@@ -64,7 +81,7 @@ export default function App({ basename }: { basename?: string }) {
             />
           </Route>
         </Routes>
-      </DemoProvider>
+      </RouteBoundary>
     </BrowserRouter>
   );
 }

@@ -1,4 +1,5 @@
 import { createApplication } from "./app/createApplication";
+import { clearContainerCache } from "@rc-component/util/es/Dom/dynamicCSS";
 
 interface MicroProps {
   container: HTMLElement | ShadowRoot;
@@ -28,7 +29,13 @@ export async function unmount({ container }: MicroProps): Promise<void> {
     "[data-device-service-root]",
   );
   if (!root) return;
-  instances.get(root)?.();
+  const dispose = instances.get(root);
+  if (!dispose) return;
+  dispose();
   instances.delete(root);
+  // qiankun mounts this UMD runtime singularly and serializes teardown. The
+  // dynamic CSS map otherwise retains each old ShadowRoot after React unmount.
+  // Keep this cleanup in the micro entry, outside standalone Web lifecycles.
+  clearContainerCache();
   delete root.dataset.microApplication;
 }

@@ -264,14 +264,6 @@
   background: #f1f3f7;
 }
 
-.linkButton {
-  display: inline-block;
-  border-radius: 8px;
-  padding: 8px 18px;
-  background: var(--primary);
-  color: white;
-}
-
 @media (max-width: 760px) {
   .list {
     grid-template-columns: 1fr;

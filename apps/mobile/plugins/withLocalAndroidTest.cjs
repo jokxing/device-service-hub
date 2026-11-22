@@ -4,10 +4,15 @@ const {
 } = require("expo/config-plugins");
 
 module.exports = function withLocalAndroidTest(config) {
+  config = require("./withMemoryMapDiagnostics.cjs")(config);
   config = withAndroidManifest(config, (mod) => {
     const manifest = mod.modResults.manifest;
-    manifest.application[0].$['android:usesCleartextTraffic'] =
-      process.env.DSH_ANDROID_LOOPBACK_API === '1' ? 'true' : 'false';
+    const application = manifest.application[0];
+    if (process.env.DSH_ANDROID_MEMORY_PROFILE === "1")
+      application.profileable = [{ $: { "android:shell": "true" } }];
+    else delete application.profileable;
+    manifest.application[0].$["android:usesCleartextTraffic"] =
+      process.env.DSH_ANDROID_LOOPBACK_API === "1" ? "true" : "false";
     manifest["uses-permission"] = (manifest["uses-permission"] ?? []).filter(
       (permission) =>
         permission.$["android:name"] !==

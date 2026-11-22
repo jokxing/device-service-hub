@@ -129,3 +129,25 @@ HTTP 检查另覆盖缺失资源 404、目录外路径拒绝、HEAD、代理请�
 React 挂载时在根节点标记 `data-micro-application="tickets"`，卸载时移除。仅嵌入模式使用剩余视口高度与容器内 sticky 侧栏，主内容取消独立入口固定侧栏的左侧占位；独立 Web 布局保持原定位。避免新版侧栏 fixed 到浏览器顶部，覆盖协同台头部及导航。统一微前端回归增加侧栏必须位于主导航下方且高度不超过剩余视口的断言，并保留滚动及生命周期验证。
 
 本轮 `build:micro:unified`、`verify:micro-unified`、`test:micro-navigation`、`verify:ui` 通过，已核对 React 桌面与 390px 窄屏截图。
+
+## 性能与卸载内存基线（2026-11-17）
+
+新增 `measure:micro:performance` 与 `measure:micro:memory`，使用 4174 本地统一生产产物测首次内容就绪、同文档切换及反复卸载后的全局内存；数据与方法见 [PERFORMANCE.md](PERFORMANCE.md)。静态验证服务当前未压缩，重复进入的 qiankun 文档内缓存收益与首次下载分开报告，不作为公网性能结论。
+
+本轮无观测器对照及堆快照已复现 React 旧 ShadowRoot/DOM 保留：20 轮后 detached React 根从 1 到 21，存在动态 CSS 工具 containerCache 强引用链。可见根移除和路由监听稳定仅证明局部清理，不能证明完整内存释放。该段记录修复前基线；修复与复测见下节。本轮构建、原统一微前端业务回归及导航规则测试通过，快照仅保存于忽略目录。
+
+### React 样式容器释放（2026-11-17）
+
+React 微前端卸载先回收 React Root，再调用当前 UMD 运行时的 `clearContainerCache`。显式声明已安装的 `@rc-component/util` 1.14.1，不升级依赖。该清理依赖现有 qiankun singular 与串行生命周期，仅放在 micro 入口，不影响独立 Web。
+
+图标库另有无清理接口的容器 Map；ShadowRoot 内使用库导出的 iconStyles，由应用创建/移除样式节点，并在 ConfigProvider 内使用 IconProvider zeroRuntime 跳过图标动态插入。Ant Design 组件样式仍使用原 StyleProvider，独立 Web 保持原图标机制。未修改 node_modules。
+
+`verify:micro:memory` 使用无页面观测器的 20 轮切换和第 0/20 轮堆快照，断言 detached React 根不增加。本次根计数 0→0，预热后监听保持 168；详细数值及剩余内存增长见 PERFORMANCE.md。业务回归同时检查自有图标样式唯一、动态图标样式为零、图标计算样式、弹窗与下拉浮层。
+
+### 根级 parcel 有界复用（2026-11-20）
+
+堆快照继续定位到 single-spa 根级 parcels → customProps.domElement。当前安装运行时在根级 parcel 卸载后仍保留该记录，反复 loadMicroApp 会不断新增记录。主应用改为按 micro/apps.ts 的两个固定定义各保留一个 parcel 与空容器，通过公开 mount/unmount API 复用。不是保活业务界面：离页仍卸载 React Root/Vue App、Router history 和请求；再次进入重新创建业务 Provider 并读取当前会话。
+
+容器重新接入也在原串行队列内，避免 StrictMode 或快速导航的旧清理移除新容器。导航回调在每次进入时更新、离开后清空；持久生命周期回调在 Hook 外创建，避免捕获首访页面 refs。失败保持原失败界面与显式整页重载，不自动重试写操作。固定子应用增加时需同步评估缓存数量，不将此机制作为任意动态应用注册。没有升级或修改 qiankun/single-spa。
+
+长循环命令 verify:micro:memory:long 在同文档执行 100 轮 React→Vue→总览，最后空闲 30 秒再 GC，并检查 detached React 根、普通 div、根级 parcel 和监听不累积。节点、监听和两类根的结果及代码堆分类见 PERFORMANCE.md。

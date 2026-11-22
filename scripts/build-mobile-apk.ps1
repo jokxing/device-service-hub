@@ -1,5 +1,8 @@
-param([switch]$LocalApi)
+param([switch]$LocalApi, [switch]$ProfileMemory)
 $ErrorActionPreference = 'Stop'
+if ($ProfileMemory -and !$LocalApi) { throw 'Memory profiling is restricted to the local loopback API.' }
+if ($ProfileMemory) { $env:DSH_ANDROID_MEMORY_PROFILE = '1' }
+else { Remove-Item Env:DSH_ANDROID_MEMORY_PROFILE -ErrorAction SilentlyContinue }
 . "$PSScriptRoot\android-build-env.ps1"
 Set-Location -LiteralPath $androidProjectRoot
 if ($LocalApi) {
@@ -66,13 +69,17 @@ try {
   $artifact = Join-Path $androidDirectory 'app/build/outputs/apk/release/app-release.apk'
   $outputDirectory = Join-Path $androidLocalRoot 'artifacts/android'
   New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
-  $artifactName = if ($LocalApi) { 'device-service-hub-local-sdk.apk' } else { 'device-service-hub-0.1.0-test.apk' }
+  $artifactName = if ($ProfileMemory) { 'device-service-hub-memory-profile.apk' } elseif ($LocalApi) { 'device-service-hub-local-sdk.apk' } else { 'device-service-hub-0.1.0-test.apk' }
   $output = Join-Path $outputDirectory $artifactName
   Copy-Item -LiteralPath $artifact -Destination $output
   $apkStream = [IO.File]::OpenRead($output)
   try { $checksum = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($apkStream) | ForEach-Object { $_.ToString('x2') }) } finally { $apkStream.Dispose() }
-  $infoName = if ($LocalApi) { 'build-info-local.json' } else { 'build-info.json' }
-  @{ apk = $output; sha256 = $checksum; apiUrl = $endpointConfig.apiUrl; builtAt = [DateTime]::UtcNow.ToString('o'); architectures = @('arm64-v8a', 'x86_64'); signing = 'local-test'; metroRequired = $false } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $outputDirectory $infoName)
+  $infoName = if ($ProfileMemory) { 'build-info-profile.json' } elseif ($LocalApi) { 'build-info-local.json' } else { 'build-info.json' }
+  $packageName = if ($ProfileMemory) { 'com.deviceservicehub.app.profile' } else { 'com.deviceservicehub.app' }
+  @{ apk = $output; sha256 = $checksum; apiUrl = $endpointConfig.apiUrl; builtAt = [DateTime]::UtcNow.ToString('o'); architectures = @('arm64-v8a', 'x86_64'); signing = 'local-test'; metroRequired = $false; package = $packageName; profileable = [bool]$ProfileMemory } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $outputDirectory $infoName)
   Write-Output "APK ready: $output"
   Write-Output "SHA256: $checksum"
-} finally { Remove-Item Env:DSH_APK_KEY_PASSWORD -ErrorAction SilentlyContinue }
+} finally {
+  Remove-Item Env:DSH_APK_KEY_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Item Env:DSH_ANDROID_MEMORY_PROFILE -ErrorAction SilentlyContinue
+}

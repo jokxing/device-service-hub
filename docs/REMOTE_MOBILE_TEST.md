@@ -88,3 +88,5 @@ MuMu Android 15 独立 APK 验收通过：冷启动、原生登录、独立设�
 ## 本地 Android SDK 安装包
 
 原生支付宝联调使用独立 `build:mobile:apk:local`，固定本机 API、使用 ADB reverse 3001，输出 `device-service-hub-local-sdk.apk` 与 `build-info-local.json`。无需临时域名、远程账号有效窗或 Metro；不能把该安装包当作异地 HTTPS 内测包。异地默认构建和原受限网关继续保留原边界，未新增支付宝路由。
+
+本地内存分析包使用独立 profile 包名及 loopback API，只用于当前 Android 性能归因，不作为异地内测包分发，也不扩大远程金融/鉴权入口。构建、采样和验证边界见 MOBILE.md 的“独立 native 内存分析构建”。正常内测 APK、元数据和已安装原包保留。

@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { colors } from "../shared/theme";
 import SessionProvider from "../features/auth/SessionProvider";
+import MemoryDiagnostics from "../shared/diagnostics/MemoryDiagnostics";
 
 export default function RootLayout() {
   return (
@@ -25,6 +26,7 @@ export default function RootLayout() {
             options={{ title: "报修须知", headerBackTitle: "返回" }}
           />
         </Stack>
+        <MemoryDiagnostics />
       </SessionProvider>
     </SafeAreaProvider>
   );

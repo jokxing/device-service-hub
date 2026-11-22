@@ -9,6 +9,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin, { waitUntil: "networkidle", timeout: 60000 });
   await page.getByRole("heading", { name: "设备服务", exact: true }).waitFor();
+  assert.equal(await page.getByTestId("memory-heap-counter").count(), 0);
   assert.equal(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -21,7 +22,9 @@ try {
   });
   await page.getByRole("button", { name: "进入设备服务", exact: true }).click();
   await page.waitForURL("**/login");
-  await page.getByRole("heading", { name: "登录设备服务", exact: true }).waitFor();
+  await page
+    .getByRole("heading", { name: "登录设备服务", exact: true })
+    .waitFor();
   await page.goBack();
   await page.getByRole("button", { name: "查看报修须知", exact: true }).click();
   await page.waitForURL("**/guide");

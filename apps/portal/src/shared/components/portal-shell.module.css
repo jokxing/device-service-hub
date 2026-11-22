@@ -259,17 +259,35 @@
   font-size: 12px;
 }
 
-.logoutError {
-  margin: 12px 32px 0;
-  color: #b42318;
-  font-size: 13px;
-}
-
 .drawerBody {
   display: flex;
   flex-direction: column;
   gap: 20px;
   padding-top: 8px !important;
+}
+
+.menuFeedback {
+  margin: 12px 15px;
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: #f0f5fd;
+  border: 1px solid #d8e4fb;
+  border-radius: 8px;
+  color: #263247;
+  font-size: 13px;
+}
+
+.menuFeedback button {
+  background: #fff;
+  border: 1px solid #d8e4fb;
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: #2563eb;
+  cursor: pointer;
+  font: inherit;
 }
 
 .drawerBrand {
@@ -385,8 +403,7 @@
     padding-bottom: 0;
   }
 
-  .footer,
-  .logoutError {
+  .footer {
     margin-left: 22px;
     margin-right: 22px;
   }
@@ -431,8 +448,7 @@
     padding: 20px 15px 40px;
   }
 
-  .footer,
-  .logoutError {
+  .footer {
     margin-left: 15px;
     margin-right: 15px;
   }

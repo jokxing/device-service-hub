@@ -67,7 +67,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   fill: { flex: 1 },
-  text: { color: colors.surface, fontSize: fontSizes.body, fontWeight: "600" },
+  text: {
+    color: colors.surface,
+    fontSize: fontSizes.body,
+    fontWeight: "600",
+    textAlign: "center",
+    flexShrink: 1,
+  },
   compactText: { fontSize: fontSizes.caption },
   secondary: {
     backgroundColor: colors.surface,

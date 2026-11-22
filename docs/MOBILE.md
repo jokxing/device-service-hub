@@ -14,6 +14,14 @@
 
 ## 技术与目录
 
+### 共享确认弹窗的窄屏按钮（2026-11-22）
+
+MutationModal 按窗口宽度与系统字体缩放决定按钮排列：有效宽度不足 480 时，主按钮在上、取消在下，均占满弹窗内容宽度；宽屏保留取消左侧、主按钮右侧的并排布局。纵向按钮不使用 flex: 1 拉伸高度，仍保留共享最小点击高度。ActionButton 文本居中并允许在自身容器内收缩布局，保留系统字号与完整文案，不用缩字、截断或省略号掩盖空间不足。
+
+确认报价的原文案“确认报价并生成订单”在 320dp、360dp/1.3 倍字体的原生模拟器弹窗中均保持单行，600dp 下并排展示；实际截图与按钮边界已核对。三种尺寸验证后恢复原屏幕及字体设置。复用原生报价确认流程回归取消不写入、响应丢失后保持相同请求意图重试及唯一订单快照，均通过；接口版次、金额和归属回归通过。提交期间的禁用、返回键保护与业务请求参数不变。本次以用户提供的真机截图定位问题，模拟器验证不能替代修复后实体手机回看。
+
+本轮 check:mobile、Android/Web 导出、根构建、统一微前端构建、RN Web 与默认 Expo Go 界面回归通过。最初预览进程超时，恢复预览并在原生编译结束后串行复测通过；未放宽断言。无线内测 APK 已按原地址重建，未处理或更换隧道；产物与手机覆盖安装指引保留在本机私有文档。修复后的实体手机回看仍待实际操作。
+
 ### Android 原生支付
 
 已接入 Android 原生 SDK 沙箱支付；模块、接口、安装包和实际验收证据见本文末尾“Android 原生支付宝支付”。真实资金与 iOS 支付尚未接入。
@@ -474,3 +482,86 @@ RN 在未点击刷新、未注入退款渠道结果的情况下自动同步了�
 列表复用整理：报修、任务、订单标题与刷新区域共用 `RecordListHeader`，返回重读共用 `useRefreshOnFocus`，首次展示仍由原读取 Hook 负责；返回保持业务筛选和页码。`useApiResource` 默认清空旧结果，仅三类只读列表显式启用 `keepPreviousData`，只在同一查询刷新期间保留内容；查询/账号变化或读取失败清理旧数据，详情和支付读取不启用该选项。
 
 本轮检查通过：`check:mobile`、`build:mobile`、根 `build`、`verify:mobile-ui`、`verify:mobile-android`、`verify:mobile-confirmations-android`；另用专用临时记录验证报修完成/订单取消后 Android 返回列表自动同步，均未点击刷新，并核对报修返回截图。初次订单测试在登录辅助步骤超时，改为复用正常会话后重跑通过。未重新打包独立 APK，未进行真机验证。
+
+## 模拟器性能基线（2026-11-17）
+
+当前源码已重新构建本地独立 release APK 并覆盖安装，产物哈希前缀 `1f3cfa854061`；包含最近的列表状态同步与视觉复用，默认 Expo Go 配置不变。`measure:mobile:performance:android` 核对主机/安装包哈希及非 debug 状态，使用现有 ADB 配置与本地 API，采集三次进程启动、订单列表滚动窗口帧及十轮只读设备详情往返 meminfo。原始记录与截图留在忽略目录，方法和数据见 [PERFORMANCE.md](PERFORMANCE.md)。
+
+本轮检查/导出、APK 构建安装和实际模拟器采样通过。活动启动统计不代表业务页面就绪，UIAutomator 内容观测有工具开销；窗口帧不代表 JS FPS，进程 PSS/RSS 不等于 Hermes 堆。十轮往返 PSS 仍有增长，后续需进一步归因，未判定泄漏或无泄漏。按用户安排暂跳过真机，未新增支付/退款渠道操作或验收。
+
+内存延长观察：`measure:mobile:memory:android` 复用同一 release APK，增加前置 60 秒空闲、30 轮只读设备详情往返及后置 120 秒空闲，记录 PSS 分类和 View/Binder 数。实测对象计数能回到接近初始值，PSS 部分回落且最后 60 秒持平；仍有约 10MiB 驻留增量，主要为 Android Private Other，未获取保留路径，不能判定泄漏或无泄漏。代码检查未发现设备请求/监听的明确清理缺陷，本轮未修改业务代码。数据、方法和复测说明见 PERFORMANCE.md，真机继续跳过。
+
+### 分批内存观察（2026-11-20）
+
+measure:mobile:memory:plateau:android 对现有相同哈希 release APK 进行三批各 20 轮只读设备详情往返，每批空闲 60 秒、最后追加 120 秒观察，保持同一进程。离线分析脚本区分 Android PSS 分类与 malloc Heap Alloc/Free，并保留阶段差值；不把 Private Other 直接命名为 Hermes 堆或泄漏。协议及实际结果见 PERFORMANCE.md。本轮不改设备业务代码或升级依赖，不进行真实资金、真机或公网部署验收。
+
+本次实际完成 60 轮同 PID 往返及分批空闲，View 每批回到 62，但 Private Other/Unknown/malloc Alloc 仍增长；末轮空闲 120 秒仍未恢复。独立内存压力事件后有部分回落，未捕获 JS VM GC 确认，也未获得保留路径，因此内存归因仍未闭环。详细阶段数据与下一步专用分析构建边界见 PERFORMANCE.md。
+
+构建与检查记录：Android/Web bundle 导出、全仓构建通过；check:mobile 的类型检查通过，但 Expo 兼容检查提示 expo、expo-constants、expo-linking、expo-router 的补丁版本偏差而退出失败。本轮保留现有依赖和测试 APK，没有把该检查记为通过。
+
+### 独立 native 内存分析构建（2026-11-20）
+
+新增 build:mobile:apk:profile：复用本地工具链与签名，生成非 debuggable、带 profileable shell 标记的 release APK；包名 com.deviceservicehub.app.profile，协议 deviceservicehubprofile，与正常包并存并使用各自的会话存储。只有本地 loopback 构建可开启该选项，不扩展远程网关。普通/Expo Go 配置与正常内测包名、协议保持原值；配置隔离由 test:mobile-profile-config 校验。产物和元数据单独保存为 .local/artifacts/android/device-service-hub-memory-profile.apk、build-info-profile.json，不覆盖原 APK 或 build-info-local.json。
+
+```powershell
+.\scripts\npm-local.ps1 run build:mobile:apk:profile
+.\scripts\npm-local.ps1 run profile:mobile:memory:android
+.\scripts\npm-local.ps1 run analyze:mobile:native-memory
+```
+
+profile-mobile-memory-android.mjs 校验实际 APK manifest、安装哈希和非 debug 状态，仅对分析包启动系统 heapprofd；20 次只读设备详情往返后观察自然空闲 60 秒，再单列严重内存压力阶段，最后停止本次 trace。每步记录 Android boot-time 标记，保留连续分配快照并复核原 APK 哈希未变。不会停止其他 trace、清除应用数据或执行支付。
+
+分析使用项目忽略目录中、按官方 SHA-256 清单校验的 Perfetto v59.1 Windows 工具，不安装全局工具。原始 trace、SQL、阶段 meminfo 与报告仅在 .local/performance/mobile-native-profile；分配采样的时间/PSS 不作为正常 release 的优化收益。heapprofd 主要追踪 malloc/free，无法直接提供 Hermes JS 对象保留图，也可能无法解释 mmap 驻留；缺失符号、丢包或空 trace 均须单独说明。实际数据与限制见 PERFORMANCE.md。技术依据：[Perfetto native heap profiler](https://perfetto.dev/docs/data-sources/native-heap-profiler)、[官方工具清单](https://get.perfetto.dev/trace_processor)。
+
+本次实际重采获得 10985 条 native 分配记录和 18 个连续快照，通过 error/data_loss 检查；首次启动期溢出 trace 已被拒绝。Hermes 符号按 Build ID 匹配，解析 11 个地址/200 处帧引用。阶段估算和主要调用点见 PERFORMANCE.md；native 分配证据已取得，Unknown 映射与 JS 保留图仍未闭环。符号解析命令为 symbolize:mobile:native-memory，需使用忽略目录中的本机符号配置。
+
+本轮 APK 分析、配置隔离测试、Android/Web 导出、全仓构建及默认 RN Web/Expo Go 基础界面回归通过，截图已核对。Expo 补丁版本兼容检查仍失败，类型检查通过，未擅自升级依赖。已用正常本地 prebuild 复核 profileable/独立协议可移除、applicationId 恢复原值；分析 APK 继续独立保留，正常安装包未替换。
+
+### 自身映射分类采集（2026-11-21）
+
+独立 profile 包新增 MemoryMapReceiver，仅在本地内存分析构建生成 Kotlin 源码及 manifest 入口，要求广播发送方持有 android.permission.DUMP。入口固定读取自身 /proc/self/smaps，流式归并映射名称和 Size/RSS/PSS/Private 指标；不接受进程/文件路径参数，不导出地址或内存内容，文件路径归并为叶名。结果经有序广播直接返回本机采样脚本，仅保存到项目 .local；不需要 root、调试模式或修改 SELinux。普通本地构建会移除入口与生成的 Kotlin 文件。权限语义参考 [Android receiver permission](https://developer.android.com/guide/topics/manifest/receiver-element)。
+
+```powershell
+.\scripts\npm-local.ps1 run build:mobile:apk:profile
+.\scripts\npm-local.ps1 run measure:mobile:maps:android
+.\scripts\npm-local.ps1 run analyze:mobile:maps
+```
+
+采样前验证实际 APK manifest 的 DUMP 限制、非 debug 状态、独立包名及安装哈希；先做无导航读取对照，再记录同 PID 设备详情往返、自然空闲及独立压力阶段。安装/鉴权/启动准备与上一轮 native profiler 复用 scripts/lib/mobile-profile.mjs。可选 measure:mobile:maps:long:android 仅在上一段分析进程仍存活且位于前台、APK 哈希一致时延长 60 轮，不重新安装或重启；报告显式记录前一段及压力历史，不能当成全新自然启动基线。数据和限制见 PERFORMANCE.md。
+
+校准后的 20 轮结果：Unknown 增量 6680KiB，其中 Hades 命名映射 PSS 增量 6672KiB，压力后两者同降 720KiB。View 各阶段为 62；主要 Unknown 增量的映射归因已明确，但不是 JS 对象保留图或全局无泄漏证明。首版延长观察在第 55 样本后因 UIAutomator 超时中止，未计为 60 轮通过。采集器使用线性扫描，并记录读取前后 native 差量；细分数据和工具自身开销见 PERFORMANCE.md。
+
+交付检查：实际映射入口、校准后 20 轮采样、普通包无入口及正常 prebuild 清理 Kotlin/manifest 的检查通过；移动导出、全仓构建、默认 Expo Go 和 RN Web 回归通过。RN Web 首次超时后恢复本项目 8082 预览并重跑通过。Expo 兼容检查仍有既有 4 项补丁版本偏差，类型检查通过，未升级依赖。结果限于映射归因，不替代 JS 对象保留验证或未完成的 60 轮终点验收。
+
+### Hermes 堆数值采样（2026-11-21）
+
+独立分析包通过 RN 现有 performance.memory 读取 Hermes 的 totalJSHeapSize/usedJSHeapSize，分别对应运行时堆容量和已分配字节；不引入原生 SDK、反射或跨线程 JSI 调用。shared/diagnostics/MemoryDiagnostics 仅在 Android 独立分析包名及 memoryDiagnostics 配置同时匹配时挂载，每 5 秒前台更新数值，卸载清理计时器。普通包和 RN Web 不挂载采集组件；配置隔离测试和 Web 回归检查普通入口不显示面板。
+
+```powershell
+.\scripts\npm-local.ps1 run build:mobile:apk:profile
+.\scripts\npm-local.ps1 run measure:mobile:heap:android
+.\scripts\npm-local.ps1 run analyze:mobile:maps
+```
+
+采样复用映射脚本，在每阶段读取面板数字并记录更新周期，之后读取自身 smaps 与 meminfo，三者不是原子快照。面板和采样工具有自身分配及 UI 开销，不与原正常 APK 的数值直接作为性能收益比较。usedJSHeapSize 不等于全量 GC 后的存活对象体积；本入口不触发显式 JS GC，也不导出对象、字符串内容或保留路径，不能仅凭这些数值宣称无泄漏。实际观察见 PERFORMANCE.md。
+
+### 60 轮长循环补验（2026-11-21）
+
+相同分析 APK 从新进程实际完成 60 次只读设备详情往返、自然空闲 60 秒及独立压力后 30 秒，同 PID，未复现之前第 55 样本后的工具超时。View 全程 64（含分析面板），三个端点 Activity/ViewRoot 均为 1；原正常 APK 哈希未变，最终截图已核对。JS 已分配从预热 7095032 字节升至空闲 18204384 字节，压力后降到 5009864 字节，与前轮 20 次循环压力后的约 4.78MiB 接近；本场景未观察到回收后 JS 已分配量随轮次持续累积。自然空闲未恢复基线，堆容量最高 20MiB、压力后 16MiB，驻留 PSS 仍有差额；不能将其描述为全部内存恢复或全局无泄漏证明。详细数据和方法见 PERFORMANCE.md；采样和分析通过，本轮仅更新文档，没有修改业务或采集代码。
+
+```powershell
+.\scripts\npm-local.ps1 -NpmArgs @('run', 'measure:mobile:heap:android', '--', '--cycles=60')
+.\scripts\npm-local.ps1 run analyze:mobile:maps
+```
+
+此命令从新进程采样，与前述 maps:long 的同进程延续不同。当前长循环终点已补齐，后续收尾为 Expo 补丁兼容检查及更新后的集中回归；真机、真实资金和公网生产部署继续跳过。
+
+### Expo 补丁兼容与集中回归（2026-11-21）
+
+已按联网兼容检查将 expo 更新为 ~57.0.33、expo-constants 为 ~57.0.24、expo-linking 为 ~57.0.14、expo-router 为 ~57.0.31。仅修改移动应用直接依赖与根锁文件，并同步这些 Expo 包要求的内部补丁依赖；React/RN 及其他 workspace 清单保持原值。安装时非必需的间接依赖更新已收窄，保留原锁定版本。最终联网 check:mobile（含 TypeScript）及 test:mobile-profile-config 均通过，原四项版本偏差已消除。
+
+build:mobile 的 Android/Web 导出、根 build、build:micro:unified、verify:mobile-ui 和 verify:mobile-android 通过，RN Web/Expo Go 截图已核对。首轮预览冷启动等待超时，原生编译结束后降低预览打包并发并串行复测通过，未修改业务逻辑或放宽断言。根构建曾被沙箱拒绝写入 Next.js 输出目录，切换执行权限后通过。
+
+本地正常 release APK 已用 build:mobile:apk:local 重建并通过 open:mobile:apk:local 覆盖安装，哈希前缀为 3dcfc3e8e2e9，无 Metro 依赖；实际 manifest 不含分析 receiver、独立分析协议或 profileable。ADB 服务曾失去响应，仅重启已核实属于本项目的 5038 服务后恢复连接，未重启或清除模拟器数据。新 APK 完成三次冷进程启动、订单列表滚动及十轮只读详情往返；同进程补充回看确认 View 回到 62，Activity/ViewRoot 均为 1。具体数据及观察条件见 PERFORMANCE.md。
+
+原正常基线 APK（1f3cfa854061 前缀）与报告已归档到忽略目录，独立分析 APK（04215f2b0d0e 前缀）及其 60 轮报告未覆盖。长循环结论继续对应原分析版本，不将本轮新 APK 的短回归记为重新完成 60 轮。当前约定范围内的补丁兼容和集中回归收尾完成；真机、真实资金、支付渠道重验及公网生产部署本轮未进行，未提交 Git。
